@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>月100件ダッシュボード</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .card {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    h2 { margin-top: 0; }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 18px;
+      background: #007aff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 18px;
+    }
+    #calendar {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    #calendar div {
+      width: 30px;
+      height: 30px;
+      margin: 3px;
+      text-align: center;
+      line-height: 30px;
+      border-radius: 5px;
+      background: #ddd;
+      font-size: 14px;
+    }
+    .done { background: #4caf50 !important; color: white; }
+    .fail { background: #000 !important; color: white; }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+    <h2>今日の実績入力</h2>
+    <input type="number" id="todayInput" placeholder="今日の件数を入力">
+    <button onclick="saveToday()">保存</button>
+  </div>
+
+  <div class="card">
+    <h2>進捗サマリー</h2>
+    <p>今月の実績: <span id="total"></span> 件</p>
+    <p>達成率: <span id="rate"></span> %（目標100件）</p>
+    <p>ストリーク: <span id="streak"></span> 日</p>
+    <p>未入力日数（＝黒塗り）: <span id="debt"></span> 日</p>
+  </div>
+
+  <div class="card">
+    <h2>カレンダー（今月）</h2>
+    <div id="calendar"></div>
+  </div>
+
+  <script>
+    // ローカル保存データ読み込み
+    let data = JSON.parse(localStorage.getItem("progress") || "{}");
+
+    function saveToday() {
+      const today = new Date();
+      const day = today.getDate();
+      const val = Number(document.getElementById("todayInput").value || 0);
+
+      data[day] = val;
+      localStorage.setItem("progress", JSON.stringify(data));
+      render();
+      document.getElementById("todayInput").value = "";
+    }
+
+    function render() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth(); // 0始まり
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const currentDay = today.getDate();
+
+      let total = 0;
+      let streak = 0;
+      let tempStreak = 0;
+      let debt = 0;
+
+      const calendar = document.getElementById("calendar");
+      calendar.innerHTML = "";
+
+      for (let i = 1; i <= daysInMonth; i++) {
+        const d = document.createElement("div");
+        const val = data[i] || 0;
+
+        if (i <= currentDay) {
+          if (val > 0) {
+            d.classList.add("done");
+            tempStreak++;
+          } else {
+            d.classList.add("fail");
+            debt++;
+            tempStreak = 0;
+          }
+        }
+
+        d.textContent = i;
+        calendar.appendChild(d);
+
+        total += val;
+      }
+
+      streak = tempStreak;
+      document.getElementById("total").textContent = total;
+      document.getElementById("rate").textContent = Math.min(100, Math.round((total / 100) * 100));
+      document.getElementById("streak").textContent = streak;
+      document.getElementById("debt").textContent = debt;
+    }
+
+    render();
+  </script>
+
+</body>
+</html>
